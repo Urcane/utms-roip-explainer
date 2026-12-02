@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RoIP and UTMS</title>
-<meta name="description" content="How a Radio over IP gateway fits into UTMS today, told as one night shift, with diagrams.">
+<title>UTMS and RoIP</title>
+<meta name="description" content="What the Unified Telecom Monitoring System is, and how a Radio over IP gateway would fit into it, told as one night shift with diagrams.">
 <style>
 :root {
   --bg: #f6f7f8; --surf: #ffffff; --surf2: #eef0f2; --line: #d9dde2;
@@ -89,15 +89,61 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 20px 0 40
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap"><i class="mark" aria-hidden="true"></i><b>UTMS</b><span>RoIP explainer</span>
-<nav class="toc"><a href="#what">What RoIP is</a><a href="#story">The night shift</a><a href="#tech">How it works</a><a href="#next">What's next</a></nav></div></header>
+<header class="top"><div class="wrap"><i class="mark" aria-hidden="true"></i><b>UTMS</b><span>Article</span>
+<nav class="toc"><a href="#utms">What UTMS is</a><a href="#roip">RoIP</a><a href="#story">The night shift</a><a href="#tech">How it works</a><a href="#next">What's next</a></nav></div></header>
 
 <main class="wrap">
-<h1>RoIP and UTMS: one night shift</h1>
-<p class="lead">How a Radio over IP gateway would fit into UTMS today: what already works, what doesn't, and what we deliberately won't do. Nothing about RoIP is built yet.</p>
-<p class="note">The site and the people in this story are made up. What UTMS can and can't do is checked against the code running in production on 2 December 2026.</p>
+<h1>UTMS, and how RoIP would fit in</h1>
+<p class="lead">What the Unified Telecom Monitoring System is and how it works, then one night shift that shows how a Radio over IP gateway would fit into it: what already works, what doesn't, and what we deliberately won't do.</p>
+<p class="note">Written by the Exctel UTMS team, 2 December 2026. Everything UTMS is said to do here is checked against the code running in production. Nothing about RoIP is built yet.</p>
 
-<h2 id="what">What RoIP is</h2>
+<h2 id="utms">What UTMS is</h2>
+<p>An industrial site runs on telecom equipment that nobody sees until it stops: network switches and routers, IP phones on the walls, the PBX that connects them, and the recorders that keep every call. Each comes from a different vendor with its own tool and its own login, so a fault is often found only when someone needs the phone or the link that broke.</p>
+<p><strong>UTMS puts that equipment in one web console.</strong> It watches every device, turns a fault into one alarm with what to check first, records calls, and lets the control room ask questions about the live state of the site. It is a monitoring system, not a control system: it reads from devices and does not change them.</p>
+
+<h3>How it is built</h3>
+<figure>
+<svg viewBox="0 0 860 256" role="img" aria-label="Field devices are read by a collector on site; the collector sends readings over MQTT to the backend, which stores them in SQL Server and serves the web console, notifications and the AI tools">
+  <g transform="translate(20,70)"><rect class="s-box" width="140" height="90" rx="12"/><text class="s-t" x="70" y="36" text-anchor="middle">Field devices</text><text class="s-s" x="70" y="56" text-anchor="middle">switches, phones,</text><text class="s-s" x="70" y="72" text-anchor="middle">PBX, recorders</text></g>
+  <line class="s-line" x1="160" y1="115" x2="205" y2="115"/><path class="f-tx3" d="M205 109 l10 6 l-10 6z"/>
+  <text class="s-m" x="186" y="186" text-anchor="middle">SNMP · ping</text><text class="s-m" x="186" y="202" text-anchor="middle">SIP · RTP</text>
+  <g transform="translate(220,70)"><rect class="s-box" width="140" height="90" rx="12"/><text class="s-t" x="70" y="36" text-anchor="middle">Collector</text><text class="s-s" x="70" y="56" text-anchor="middle">one per site:</text><text class="s-s" x="70" y="72" text-anchor="middle">polls and listens</text></g>
+  <line class="s-line" x1="360" y1="115" x2="405" y2="115"/><path class="f-tx3" d="M405 109 l10 6 l-10 6z"/>
+  <text class="s-m" x="386" y="100" text-anchor="middle">MQTT</text>
+  <g transform="translate(420,20)"><rect class="s-box-acc" width="200" height="190" rx="12"/>
+    <text class="s-t" x="16" y="28">Backend</text>
+    <text class="s-s" x="16" y="56">Ingestor</text><text class="s-s" x="16" y="80">Alarm engine</text><text class="s-s" x="16" y="104">Notifier</text><text class="s-s" x="16" y="128">REST + live updates API</text><text class="s-s" x="16" y="152">AI tool API (read-only)</text>
+  </g>
+  <line class="s-line" x1="520" y1="210" x2="520" y2="226"/>
+  <g transform="translate(450,226)"><rect class="s-box" width="140" height="26" rx="6"/><text class="s-s" x="70" y="17" text-anchor="middle">SQL Server</text></g>
+  <line class="s-line" x1="620" y1="50" x2="660" y2="50"/><line class="s-line" x1="620" y1="115" x2="660" y2="115"/><line class="s-line" x1="620" y1="180" x2="660" y2="180"/>
+  <g transform="translate(660,26)"><rect class="s-box" width="180" height="48" rx="10"/><text class="s-t" x="90" y="22" text-anchor="middle">Web console</text><text class="s-s" x="90" y="38" text-anchor="middle">HTTPS</text></g>
+  <g transform="translate(660,91)"><rect class="s-box" width="180" height="48" rx="10"/><text class="s-t" x="90" y="22" text-anchor="middle">Email, webhook</text><text class="s-s" x="90" y="38" text-anchor="middle">escalation steps</text></g>
+  <g transform="translate(660,156)"><rect class="s-box" width="180" height="48" rx="10"/><text class="s-t" x="90" y="22" text-anchor="middle">AI assistant, MCP</text><text class="s-s" x="90" y="38" text-anchor="middle">answers from live data</text></g>
+</svg>
+<figcaption>A collector on site reads the devices and sends what it sees to one backend. Only the backend writes the database, and only the backend decides what is an alarm.</figcaption>
+</figure>
+
+<h3>What is in the console today</h3>
+<div class="tw"><table>
+<thead><tr><th>Area</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Dashboard</td><td>Telephone and network on one page: what is down, open alarms, calls today</td></tr>
+<tr><td>Alarms</td><td>One alarm per fault, with severity, a timeline and what to check first; acknowledge, suppression and flapping detection</td></tr>
+<tr><td>Devices and sites</td><td>Every switch, phone, PBX and recorder, with its status, ports and history</td></tr>
+<tr><td>Telephone</td><td>Phones reachable and registered, each PBX answering, calls per hour</td></tr>
+<tr><td>Call recordings</td><td>Calls captured passively from the network, with playback and live listen, side 1 and side 2 separately</td></tr>
+<tr><td>Call a phone</td><td>Administrators can ring a phone on site from the console to test a line</td></tr>
+<tr><td>Assistant</td><td>Ask in plain language ("what's down right now?") and get answers from live alarms and device status; every question is logged for review</td></tr>
+<tr><td>Health and maintenance</td><td>UTMS watches its own parts, and planned work can go in a maintenance window so it raises no alarms</td></tr>
+<tr><td>Users and roles</td><td>Administrator, Manager and Operator roles, permissions checked on every request, and an audit log the application cannot edit</td></tr>
+</tbody></table></div>
+<p>The project's requirements (SRS Rev 3) put the network, the phones and call recording in Phase 1. Other systems, including UHF/VHF radio, come in Phase 2. That is where RoIP sits, and the rest of this article shows why.</p>
+
+<h2 id="roip">Part two: RoIP, one night shift</h2>
+<p class="note">The site and the people in this story are made up.</p>
+
+<h3 id="what">What RoIP is</h3>
 <p>The field crew talk on two-way radios (UHF/VHF, analogue or digital such as DMR or TETRA). A <strong>RoIP gateway</strong> connects a base radio to the network. Speech received on the channel becomes IP audio, and IP audio sent to the gateway goes out over the air. Many gateways register to the PBX like a desk phone, so a radio channel looks like one more extension.</p>
 
 <figure>
@@ -347,6 +393,6 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 20px 0 40
 </ol>
 </main>
 
-<footer><div class="wrap">Exctel UTMS · RoIP explainer · 2 December 2026</div></footer>
+<footer><div class="wrap">Exctel UTMS · 2 December 2026</div></footer>
 </body>
 </html>

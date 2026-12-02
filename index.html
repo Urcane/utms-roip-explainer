@@ -78,6 +78,7 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 20px 0 40
 .t-bad { fill: var(--bad); font: 500 12px "Segoe UI", system-ui, sans-serif; }
 .t-ok { fill: var(--ok); font: 500 12px "Segoe UI", system-ui, sans-serif; }
 .t-acc { fill: var(--acc); font: 500 12px "Segoe UI", system-ui, sans-serif; }
+@media (max-width: 860px) { nav.toc { display: none; } }
 @media (max-width: 640px) {
   h1 { font-size: 27px; margin-top: 32px; }
   h2 { font-size: 21px; margin-top: 44px; }
@@ -90,7 +91,7 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 20px 0 40
 </head>
 <body>
 <header class="top"><div class="wrap"><i class="mark" aria-hidden="true"></i><b>UTMS</b><span>Article</span>
-<nav class="toc"><a href="#utms">What UTMS is</a><a href="#roip">RoIP</a><a href="#story">The night shift</a><a href="#tech">How it works</a><a href="#next">What's next</a></nav></div></header>
+<nav class="toc"><a href="#utms">What UTMS is</a><a href="#roip">RoIP</a><a href="#phone-vs-radio">Phone vs radio</a><a href="#story">The night shift</a><a href="#tech">How it works</a><a href="#next">What's next</a></nav></div></header>
 
 <main class="wrap">
 <h1>UTMS, and how RoIP would fit in</h1>
@@ -195,11 +196,64 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 20px 0 40
   </g>
   <text class="s-s" x="676" y="218" text-anchor="middle">mirror port</text>
 </svg>
-<figcaption>The gateway is the only new box. To the network it is a device, and to the PBX it is an extension.</figcaption>
+<figcaption>The gateway is the only new box. In this picture it registers to the PBX, which is only one of the options below.</figcaption>
 </figure>
 
+<h3 id="phone-vs-radio">A radio is not a phone</h3>
+<p>Radios talk to each other <strong>over the air</strong>, through a base station or repeater, using a radio protocol: analogue FM, or digital DMR, TETRA or P25. None of these is IP. A handheld radio has no IP address and knows nothing about SIP, and the radio system works on its own with no PBX and no network at all.</p>
+<div class="tw"><table>
+<thead><tr><th></th><th>Phone</th><th>Radio</th></tr></thead>
+<tbody>
+<tr><td>Who hears you</td><td>One person</td><td>Everyone on the channel or talk group</td></tr>
+<tr><td>Talking</td><td>Both sides at once (full duplex)</td><td>One at a time: press PTT to talk (half duplex)</td></tr>
+<tr><td>Starting</td><td>Dial, it rings, someone answers</td><td>No ringing: the channel is always open</td></tr>
+<tr><td>Session</td><td>A call starts and ends</td><td>Short bursts of talk, all day</td></tr>
+<tr><td>Network</td><td>IP: SIP to set up the call, RTP for the audio</td><td>Over the air; IP only behind a gateway</td></tr>
+</tbody></table></div>
+
+<h3>Where SIP comes in: only at the gateway</h3>
+<p>The RoIP gateway is a translator. On its radio side it speaks radio. On its network side it has to speak <em>some</em> IP protocol, and there are three kinds. SIP is not a phone-only protocol: it just sets up an audio session and does not care what sits at the other end. It is one of the three ways a gateway can put radio on the network, not "the" radio protocol.</p>
+
+<figure>
+<svg viewBox="0 0 860 330" role="img" aria-label="Three ways a RoIP gateway can talk on the network: SIP and RTP like a phone, the radio vendor's own IP protocol, or a radio-over-IP standard">
+  <g transform="translate(20,125)"><rect class="s-box" width="120" height="80" rx="12"/><rect class="f-radio" x="28" y="18" width="12" height="34" rx="3"/><rect class="f-radio" x="50" y="24" width="12" height="34" rx="3"/><rect class="f-radio" x="72" y="16" width="12" height="34" rx="3"/><text class="s-s" x="60" y="72" text-anchor="middle">radio protocol</text></g>
+  <line class="s-radio" x1="140" y1="165" x2="190" y2="165"/>
+  <g transform="translate(190,115)"><rect class="s-box-acc" width="130" height="100" rx="12"/><text class="s-t" x="65" y="46" text-anchor="middle">RoIP gateway</text><text class="s-s" x="65" y="64" text-anchor="middle">the translator</text></g>
+  <line class="s-line" x1="320" y1="165" x2="360" y2="165"/>
+  <line class="s-line" x1="360" y1="55" x2="360" y2="275"/>
+  <line class="s-line" x1="360" y1="55" x2="390" y2="55"/><line class="s-line" x1="360" y1="165" x2="390" y2="165"/><line class="s-line" x1="360" y1="275" x2="390" y2="275"/>
+  <g transform="translate(390,15)"><rect class="s-box" width="450" height="84" rx="12"/>
+    <text class="s-t" x="16" y="26">1 · SIP + RTP, like a phone extension</text>
+    <text class="s-s" x="16" y="48">A PBX or dispatcher "dials" the channel.</text>
+    <text class="t-ok" x="16" y="70">Today's UTMS can partly see and record it</text></g>
+  <g transform="translate(390,125)"><rect class="s-box" width="450" height="84" rx="12"/>
+    <text class="s-t" x="16" y="26">2 · The radio vendor's own IP protocol</text>
+    <text class="s-s" x="16" y="48">Repeaters and dispatch consoles linked in the vendor's format, often multicast.</text>
+    <text class="t-bad" x="16" y="70">Today's UTMS cannot record or decode it</text></g>
+  <g transform="translate(390,235)"><rect class="s-box" width="450" height="84" rx="12"/>
+    <text class="s-t" x="16" y="26">3 · A radio-over-IP standard</text>
+    <text class="s-s" x="16" y="48">TETRA ISI, DMR AIS, P25 ISSI/CSSI, ED-137: SIP-like, plus PTT and talk groups.</text>
+    <text class="t-acc" x="16" y="70">Needs a radio-aware adapter</text></g>
+</svg>
+<figcaption>The handhelds never change. Only the gateway's network side decides how UTMS could see and record the radio.</figcaption>
+</figure>
+
+<h3>Does radio need a PBX?</h3>
+<p>No. A PBX is only needed when phones and radios must talk to each other, for example a desk phone patched into a radio channel. Without that, the radio system and the phone system are two separate worlds, and a radio dispatcher can talk to the gateway directly.</p>
+
+<h3>Keeping phone, PBX and radio apart in UTMS</h3>
+<p>Adding the gateway to UTMS as an "IP phone", as the story below does, is a <strong>stopgap</strong>. It only works when the gateway uses SIP (kind 1), and it files a radio box under Telephone. The proper design is a separate <strong>Radio</strong> area that meets Telephone only where the site really patches phones into radio:</p>
+<div class="tw"><table>
+<thead><tr><th>Area</th><th>Devices</th><th>Health from</th><th>Recording</th></tr></thead>
+<tbody>
+<tr><td>Telephone <span class="pill ok">today</span></td><td>IP phones, PBX</td><td>Ping, SNMP, SIP seen on the mirror port</td><td>Per call</td></tr>
+<tr><td>Radio <span class="pill p2">Phase 2</span></td><td>Base stations and repeaters, RoIP gateways, dispatch consoles</td><td>SNMP and the radio vendor's API: channel up, transmitter stuck, signal strength</td><td>Per transmission, by channel and talk group</td></tr>
+<tr><td>Network <span class="pill ok">today</span></td><td>Switches, routers</td><td>SNMP</td><td>None</td></tr>
+</tbody></table></div>
+<p>The one fact that decides the work: which radio system the site uses (analogue, DMR or TETRA, and which brand), and what its gateway speaks on the network side.</p>
+
 <h2 id="story">The night shift</h2>
-<p>Rina is on the night shift in the control room. She has the UTMS console on one screen and a radio on the desk. Her account has the <strong>Manager</strong> role, so she can ask the UTMS assistant questions, but she can't place calls from the console; only Administrators can. Earlier, the team added the RoIP gateway to UTMS the same way as the desk phones: as an <strong>IP phone</strong> device, with its switch port as its parent.</p>
+<p>Rina is on the night shift in the control room. She has the UTMS console on one screen and a radio on the desk. Her account has the <strong>Manager</strong> role, so she can ask the UTMS assistant questions, but she can't place calls from the console; only Administrators can. The site's gateway uses SIP (kind 1), so the team used the stopgap: they added it to UTMS the same way as the desk phones, as an <strong>IP phone</strong> device with its switch port as its parent.</p>
 
 <div class="scene">
 <p class="time">02:10 · the gateway loses power</p>
@@ -376,7 +430,8 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 20px 0 40
 <div class="tw"><table>
 <thead><tr><th>Goal</th><th>Status</th><th>What it takes</th></tr></thead>
 <tbody>
-<tr><td>Know when the gateway is down or unregistered</td><td><span class="pill ok">Works today</span></td><td>Add it as an IP phone device</td></tr>
+<tr><td>Know when the gateway is down or unregistered</td><td><span class="pill ok">Works today</span></td><td>Stopgap: add it as an IP phone device (only if it uses SIP)</td></tr>
+<tr><td>A separate Radio area in UTMS</td><td><span class="pill p2">Phase 2</span></td><td>New device types, a Radio page and radio alarm rules</td></tr>
 <tr><td>Know when the radio behind the gateway is broken</td><td><span class="pill p2">Phase 2</span></td><td>One adapter per gateway model, or a change request to bring it forward</td></tr>
 <tr><td>Radio recordings, one clip per transmission</td><td><span class="pill p2">Phase 2</span></td><td>Recorder changes, or a change request</td></tr>
 <tr><td>Talk on the radio from the console</td><td><span class="pill no">Not planned</span></td><td>Would need its own exception to the read-only rule</td></tr>

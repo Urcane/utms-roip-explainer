@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoIP and UTMS</title>
+<meta name="description" content="How a Radio over IP gateway fits into UTMS today, told as one night shift, with diagrams.">
+<style>
+:root {
+  --bg: #f6f7f8; --surf: #ffffff; --surf2: #eef0f2; --line: #d9dde2;
+  --tx1: #15181d; --tx2: #4a515c; --tx3: #707884;
+  --acc: #c8661a; --ok: #2f8f5b; --warn: #b7871f; --bad: #c2453b; --radio: #3b6fb6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141518; --surf: #1c1e22; --surf2: #24272c; --line: #30333a;
+    --tx1: #ecedef; --tx2: #a9adb4; --tx3: #7a7f87;
+    --acc: #e8862e; --ok: #46b97c; --warn: #d9a63e; --bad: #d65a50; --radio: #6b9be0;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141518; --surf: #1c1e22; --surf2: #24272c; --line: #30333a;
+  --tx1: #ecedef; --tx2: #a9adb4; --tx3: #7a7f87;
+  --acc: #e8862e; --ok: #46b97c; --warn: #d9a63e; --bad: #d65a50; --radio: #6b9be0;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--tx1); font: 16px/1.6 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+.wrap { max-width: 920px; margin: 0 auto; padding: 0 16px; }
+header.top { border-bottom: 1px solid var(--line); background: var(--surf); }
+header.top .wrap { display: flex; align-items: center; gap: 12px; height: 52px; }
+.mark { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 25%, transparent); }
+header.top b { font-weight: 600; }
+header.top span { color: var(--tx3); font-size: 14px; }
+nav.toc { margin-left: auto; display: flex; gap: 16px; font-size: 14px; }
+nav.toc a { color: var(--tx2); text-decoration: none; }
+nav.toc a:hover { color: var(--tx1); }
+h1 { font-size: 34px; line-height: 1.2; font-weight: 600; margin: 48px 0 12px; }
+h2 { font-size: 24px; font-weight: 600; margin: 56px 0 8px; }
+h3 { font-size: 18px; font-weight: 600; margin: 28px 0 6px; }
+p { margin: 0 0 14px; color: var(--tx2); }
+p strong, li strong { color: var(--tx1); font-weight: 600; }
+.lead { font-size: 18px; color: var(--tx2); max-width: 720px; }
+.note { font-size: 14px; color: var(--tx3); }
+.time { font-family: Consolas, "SF Mono", monospace; color: var(--acc); font-size: 14px; letter-spacing: .02em; }
+figure { margin: 20px 0 28px; background: var(--surf); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+figure svg { width: 100%; height: auto; display: block; }
+figcaption { margin-top: 12px; font-size: 14px; color: var(--tx3); }
+.scene { border-left: 2px solid var(--line); padding-left: 20px; margin-left: 4px; }
+ul, ol { color: var(--tx2); padding-left: 22px; margin: 0 0 14px; }
+li { margin: 4px 0; }
+code { font-family: Consolas, "SF Mono", monospace; font-size: 14px; background: var(--surf2); padding: 1px 6px; border-radius: 6px; color: var(--tx1); }
+.tw { overflow-x: auto; margin: 16px 0 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--surf); }
+table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 15px; }
+th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--tx3); font-weight: 500; font-size: 13px; }
+tr:last-child td { border-bottom: 0; }
+td { color: var(--tx2); }
+td:first-child { color: var(--tx1); }
+.pill { display: inline-block; font-size: 13px; padding: 1px 10px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+.pill.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+.pill.p2 { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+.pill.no { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
+footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 20px 0 40px; font-size: 13px; color: var(--tx3); }
+/* svg tokens */
+.s-box { fill: var(--surf2); stroke: var(--line); stroke-width: 1.5; }
+.s-box-acc { fill: var(--surf2); stroke: var(--acc); stroke-width: 1.5; }
+.s-box-bad { fill: var(--surf2); stroke: var(--bad); stroke-width: 1.5; }
+.s-t { fill: var(--tx1); font: 500 14px "Segoe UI", system-ui, sans-serif; }
+.s-s { fill: var(--tx3); font: 12px "Segoe UI", system-ui, sans-serif; }
+.s-m { fill: var(--tx3); font: 12px Consolas, monospace; }
+.s-line { stroke: var(--tx3); stroke-width: 1.5; fill: none; }
+.s-dash { stroke: var(--tx3); stroke-width: 1.5; fill: none; stroke-dasharray: 5 5; }
+.s-radio { stroke: var(--radio); stroke-width: 2; fill: none; }
+.s-acc { stroke: var(--acc); stroke-width: 2; fill: none; }
+.s-bad { stroke: var(--bad); stroke-width: 2; fill: none; }
+.f-ok { fill: var(--ok); } .f-bad { fill: var(--bad); } .f-acc { fill: var(--acc); } .f-radio { fill: var(--radio); } .f-tx3 { fill: var(--tx3); } .f-line { fill: var(--line); }
+.t-bad { fill: var(--bad); font: 500 12px "Segoe UI", system-ui, sans-serif; }
+.t-ok { fill: var(--ok); font: 500 12px "Segoe UI", system-ui, sans-serif; }
+.t-acc { fill: var(--acc); font: 500 12px "Segoe UI", system-ui, sans-serif; }
+@media (max-width: 640px) {
+  h1 { font-size: 27px; margin-top: 32px; }
+  h2 { font-size: 21px; margin-top: 44px; }
+  nav.toc { display: none; }
+  figure { padding: 12px; overflow-x: auto; }
+  figure svg { min-width: 640px; }
+  figcaption { position: sticky; left: 0; }
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><i class="mark" aria-hidden="true"></i><b>UTMS</b><span>RoIP explainer</span>
+<nav class="toc"><a href="#what">What RoIP is</a><a href="#story">The night shift</a><a href="#tech">How it works</a><a href="#next">What's next</a></nav></div></header>
+
+<main class="wrap">
+<h1>RoIP and UTMS: one night shift</h1>
+<p class="lead">How a Radio over IP gateway would fit into UTMS today: what already works, what doesn't, and what we deliberately won't do. Nothing about RoIP is built yet.</p>
+<p class="note">The site and the people in this story are made up. What UTMS can and can't do is checked against the code running in production on 2 December 2026.</p>
+
+<h2 id="what">What RoIP is</h2>
+<p>The field crew talk on two-way radios (UHF/VHF, analogue or digital such as DMR or TETRA). A <strong>RoIP gateway</strong> connects a base radio to the network. Speech received on the channel becomes IP audio, and IP audio sent to the gateway goes out over the air. Many gateways register to the PBX like a desk phone, so a radio channel looks like one more extension.</p>
+
+<figure>
+<svg viewBox="0 0 860 250" role="img" aria-label="Handheld radios talk over the air to a base radio; the RoIP gateway connects the base radio to the switch, PBX and UTMS">
+  <!-- handhelds -->
+  <g transform="translate(20,60)">
+    <rect class="s-box" x="0" y="0" width="120" height="120" rx="12"/>
+    <rect class="f-radio" x="28" y="26" width="16" height="44" rx="4"/><line class="s-radio" x1="36" y1="26" x2="36" y2="10"/>
+    <rect class="f-radio" x="70" y="34" width="16" height="44" rx="4"/><line class="s-radio" x1="78" y1="34" x2="78" y2="18"/>
+    <text class="s-t" x="60" y="98" text-anchor="middle">Field radios</text>
+    <text class="s-s" x="60" y="113" text-anchor="middle">handhelds</text>
+  </g>
+  <!-- waves -->
+  <path class="s-radio" d="M150 110 q12 10 0 20 M162 104 q18 16 0 32 M174 98 q24 22 0 44"/>
+  <text class="s-s" x="170" y="168" text-anchor="middle">over the air</text>
+  <!-- base radio -->
+  <g transform="translate(210,70)">
+    <rect class="s-box" x="0" y="0" width="120" height="100" rx="12"/>
+    <line class="s-radio" x1="60" y1="0" x2="60" y2="-30"/><circle class="f-radio" cx="60" cy="-32" r="4"/>
+    <text class="s-t" x="60" y="48" text-anchor="middle">Base radio</text>
+    <text class="s-s" x="60" y="66" text-anchor="middle">or repeater</text>
+  </g>
+  <line class="s-radio" x1="330" y1="120" x2="380" y2="120"/>
+  <text class="s-s" x="355" y="110" text-anchor="middle">audio</text>
+  <!-- gateway -->
+  <g transform="translate(380,70)">
+    <rect class="s-box-acc" x="0" y="0" width="130" height="100" rx="12"/>
+    <text class="s-t" x="65" y="44" text-anchor="middle">RoIP gateway</text>
+    <text class="s-s" x="65" y="62" text-anchor="middle">radio ⇄ IP audio</text>
+  </g>
+  <line class="s-line" x1="510" y1="120" x2="560" y2="120"/>
+  <!-- switch -->
+  <g transform="translate(560,90)">
+    <rect class="s-box" x="0" y="0" width="90" height="60" rx="10"/>
+    <text class="s-t" x="45" y="35" text-anchor="middle">Switch</text>
+  </g>
+  <line class="s-line" x1="650" y1="105" x2="700" y2="70"/>
+  <line class="s-dash" x1="650" y1="135" x2="700" y2="170"/>
+  <!-- pbx -->
+  <g transform="translate(700,35)">
+    <rect class="s-box" x="0" y="0" width="140" height="64" rx="10"/>
+    <text class="s-t" x="70" y="28" text-anchor="middle">PBX</text>
+    <text class="s-s" x="70" y="46" text-anchor="middle">channel = extension</text>
+  </g>
+  <g transform="translate(700,140)">
+    <rect class="s-box" x="0" y="0" width="140" height="64" rx="10"/>
+    <text class="s-t" x="70" y="28" text-anchor="middle">UTMS</text>
+    <text class="s-s" x="70" y="46" text-anchor="middle">polls and listens</text>
+  </g>
+  <text class="s-s" x="676" y="218" text-anchor="middle">mirror port</text>
+</svg>
+<figcaption>The gateway is the only new box. To the network it is a device, and to the PBX it is an extension.</figcaption>
+</figure>
+
+<h2 id="story">The night shift</h2>
+<p>Rina is on the night shift in the control room. She has the UTMS console on one screen and a radio on the desk. Her account has the <strong>Manager</strong> role, so she can ask the UTMS assistant questions, but she can't place calls from the console; only Administrators can. Earlier, the team added the RoIP gateway to UTMS the same way as the desk phones: as an <strong>IP phone</strong> device, with its switch port as its parent.</p>
+
+<div class="scene">
+<p class="time">02:10 · the gateway loses power</p>
+<h3>What already works: UTMS notices before anyone else</h3>
+<p>The radio on Rina's desk goes quiet, and quiet is normal at night. UTMS pings the gateway on every poll. After <strong>five missed polls in a row</strong> it raises a <strong>Critical "Device down"</strong> alarm: <code>radio-gw-01 missed 5 polls</code>.</p>
+
+<figure>
+<svg viewBox="0 0 860 230" role="img" aria-label="Five missed polls lead to a Critical Device down alarm shown on the dashboard, alarms, stations, by email and in the assistant">
+  <text class="s-s" x="20" y="30">Polls to radio-gw-01</text>
+  <g transform="translate(20,48)">
+    <circle class="f-ok" cx="12" cy="12" r="9"/><circle class="f-ok" cx="44" cy="12" r="9"/><circle class="f-ok" cx="76" cy="12" r="9"/>
+    <circle class="f-bad" cx="124" cy="12" r="9"/><circle class="f-bad" cx="156" cy="12" r="9"/><circle class="f-bad" cx="188" cy="12" r="9"/><circle class="f-bad" cx="220" cy="12" r="9"/><circle class="f-bad" cx="252" cy="12" r="9"/>
+    <line class="s-dash" x1="100" y1="-6" x2="100" y2="34"/>
+    <text class="t-bad" x="100" y="52" text-anchor="middle">power lost</text>
+    <text class="s-m" x="188" y="52" text-anchor="middle">5 missed in a row</text>
+  </g>
+  <line class="s-acc" x1="290" y1="60" x2="340" y2="60"/><path class="f-acc" d="M340 54 l10 6 l-10 6z"/>
+  <g transform="translate(355,26)">
+    <rect class="s-box-bad" x="0" y="0" width="200" height="70" rx="12"/>
+    <text class="t-bad" x="16" y="26">CRITICAL</text>
+    <text class="s-t" x="16" y="46">Device down</text>
+    <text class="s-m" x="16" y="62">radio-gw-01 missed 5 polls</text>
+  </g>
+  <line class="s-line" x1="555" y1="61" x2="600" y2="61"/>
+  <line class="s-line" x1="600" y1="20" x2="600" y2="210"/>
+  <g class="s-s">
+    <line class="s-line" x1="600" y1="20" x2="620" y2="20"/><line class="s-line" x1="600" y1="67" x2="620" y2="67"/><line class="s-line" x1="600" y1="114" x2="620" y2="114"/><line class="s-line" x1="600" y1="161" x2="620" y2="161"/><line class="s-line" x1="600" y1="208" x2="620" y2="208"/>
+  </g>
+  <g transform="translate(626,6)"><rect class="s-box" width="220" height="30" rx="8"/><text class="s-t" x="12" y="20">Dashboard: Active alarms</text></g>
+  <g transform="translate(626,53)"><rect class="s-box" width="220" height="30" rx="8"/><text class="s-t" x="12" y="20">Alarms page</text></g>
+  <g transform="translate(626,100)"><rect class="s-box" width="220" height="30" rx="8"/><text class="s-t" x="12" y="20">Stations: row turns red</text></g>
+  <g transform="translate(626,147)"><rect class="s-box" width="220" height="30" rx="8"/><text class="s-t" x="12" y="20">Email to on-call technician</text></g>
+  <g transform="translate(626,194)"><rect class="s-box" width="220" height="30" rx="8"/><text class="s-t" x="12" y="20">Assistant: "what's down now?"</text></g>
+  <text class="s-s" x="20" y="150">Nothing new to build: ping, basic SNMP and</text>
+  <text class="s-s" x="20" y="168">SIP registration, the same as for desk phones.</text>
+</svg>
+<figcaption>One alarm, seen in five places. The default is five missed polls before "Device down".</figcaption>
+</figure>
+<p>Rina asks the assistant <em>"what's down right now?"</em> and it answers from live data: the radio gateway, since when, and that nothing else is affected.</p>
+</div>
+
+<div class="scene">
+<p class="time">03:40 · the cable to the radio comes loose</p>
+<h3>What doesn't work yet: the radio side of the box</h3>
+<p>The gateway is still powered and still registered, so in UTMS everything is <strong>green</strong>. But nothing from the field gets through. UTMS can see the gateway, but it can't see the radio behind it.</p>
+
+<figure>
+<svg viewBox="0 0 860 200" role="img" aria-label="UTMS sees the gateway's network side as healthy, while the link from gateway to radio is broken and invisible today">
+  <g transform="translate(30,60)"><rect class="s-box" width="130" height="80" rx="12"/><text class="s-t" x="65" y="38" text-anchor="middle">Base radio</text><text class="s-s" x="65" y="56" text-anchor="middle">no audio arriving</text></g>
+  <line class="s-bad" x1="160" y1="100" x2="210" y2="100" stroke-dasharray="6 6"/>
+  <path class="s-bad" d="M178 88 l14 24 M192 88 l-14 24"/>
+  <text class="t-bad" x="185" y="140" text-anchor="middle">cable loose</text>
+  <g transform="translate(210,60)"><rect class="s-box-acc" width="140" height="80" rx="12"/><text class="s-t" x="70" y="38" text-anchor="middle">RoIP gateway</text><text class="s-s" x="70" y="56" text-anchor="middle">up, registered</text></g>
+  <line class="s-line" x1="350" y1="100" x2="420" y2="100"/>
+  <g transform="translate(420,60)"><rect class="s-box" width="160" height="80" rx="12"/><text class="s-t" x="80" y="34" text-anchor="middle">UTMS</text><circle class="f-ok" cx="44" cy="54" r="6"/><text class="t-ok" x="56" y="58">all green</text></g>
+  <g transform="translate(610,30)">
+    <rect class="s-box" width="230" height="140" rx="12"/>
+    <text class="s-t" x="16" y="28">Needs a vendor adapter</text>
+    <text class="s-s" x="16" y="52">Is the radio link alive?</text>
+    <text class="s-s" x="16" y="72">Is the transmitter stuck?</text>
+    <text class="s-s" x="16" y="92">How strong is the signal?</text>
+    <text class="t-acc" x="16" y="122">SRS: Phase 2</text>
+  </g>
+  <line class="s-dash" x1="580" y1="100" x2="610" y2="100"/>
+</svg>
+<figcaption>Each gateway brand reports radio health its own way (a vendor MIB or API), so this needs one small adapter per gateway model.</figcaption>
+</figure>
+</div>
+
+<div class="scene">
+<p class="time">08:00 · "what did the crew say at 03:15?"</p>
+<h3>What doesn't work yet: radio recordings</h3>
+<p>UTMS already records phone calls by listening on a switch mirror port, with playback and live listen. Radio isn't a call, though: one channel stays open all night with short bursts of talk in it. Today the recorder <strong>closes a call after 30 seconds without audio</strong>, and audio after that is not recorded. Most gateways go quiet between transmissions, so <strong>the talk at 03:15 would be missing</strong>.</p>
+
+<figure>
+<svg viewBox="0 0 860 260" role="img" aria-label="Timeline: the recorder captures the first transmission, closes after 30 seconds of silence, and misses later transmissions">
+  <text class="s-s" x="20" y="28">Radio channel, one night</text>
+  <line class="s-line" x1="20" y1="90" x2="840" y2="90"/>
+  <!-- bursts -->
+  <g class="f-radio">
+    <rect x="60" y="66" width="8" height="48" rx="2"/><rect x="72" y="58" width="8" height="64" rx="2"/><rect x="84" y="70" width="8" height="40" rx="2"/><rect x="96" y="62" width="8" height="56" rx="2"/>
+    <rect x="380" y="64" width="8" height="52" rx="2"/><rect x="392" y="56" width="8" height="68" rx="2"/><rect x="404" y="68" width="8" height="44" rx="2"/>
+    <rect x="620" y="62" width="8" height="56" rx="2"/><rect x="632" y="70" width="8" height="40" rx="2"/><rect x="644" y="60" width="8" height="60" rx="2"/>
+  </g>
+  <text class="s-m" x="82" y="140" text-anchor="middle">01:52</text>
+  <text class="s-m" x="396" y="140" text-anchor="middle">03:15</text>
+  <text class="s-m" x="636" y="140" text-anchor="middle">05:30</text>
+  <!-- today -->
+  <text class="s-t" x="20" y="182">Today</text>
+  <rect class="f-acc" x="56" y="170" width="94" height="14" rx="4"/>
+  <text class="s-s" x="160" y="182">recorded</text>
+  <text class="t-acc" x="160" y="206">call closed after 30 s of silence</text>
+  <rect class="f-line" x="376" y="170" width="40" height="14" rx="4"/><text class="t-bad" x="424" y="182">lost</text>
+  <rect class="f-line" x="616" y="170" width="40" height="14" rx="4"/><text class="t-bad" x="664" y="182">lost</text>
+  <!-- needed -->
+  <text class="s-t" x="20" y="232">Needed</text>
+  <rect class="f-ok" x="56" y="220" width="52" height="14" rx="4"/>
+  <rect class="f-ok" x="376" y="220" width="40" height="14" rx="4"/>
+  <rect class="f-ok" x="616" y="220" width="40" height="14" rx="4"/>
+  <text class="s-s" x="700" y="232">one clip per transmission</text>
+</svg>
+<figcaption>If a gateway sends audio all night instead, the result is one eight-hour file: kept, but hard to search. Audio sent without SIP signalling, or as multicast, is not recorded at all today.</figcaption>
+</figure>
+<p>To be useful for radio, the recorder has to keep the channel open, cut one clip per transmission (by voice activity or the gateway's PTT signal), and label clips by channel instead of caller and callee.</p>
+</div>
+
+<div class="scene">
+<p class="time">Any time · the Call button</p>
+<h3>What we deliberately won't do: talk on the radio</h3>
+<p>An Administrator can click <strong>Call</strong> on a desk phone in the console. If the gateway's extension were on the dial-out allow-list, the same button would work on the radio channel. On a phone that makes it ring. On a radio it <strong>transmits over the air to everyone on the channel</strong>, possibly over an emergency call.</p>
+
+<figure>
+<svg viewBox="0 0 860 170" role="img" aria-label="A console call to a desk phone rings one phone; a console call to the radio gateway would broadcast to every radio on the channel">
+  <g transform="translate(20,20)"><rect class="s-box" width="150" height="56" rx="10"/><text class="s-t" x="75" y="34" text-anchor="middle">Console: Call</text></g>
+  <line class="s-line" x1="170" y1="48" x2="260" y2="48"/><path class="f-tx3" d="M260 42 l10 6 l-10 6z"/>
+  <g transform="translate(276,20)"><rect class="s-box" width="150" height="56" rx="10"/><text class="s-t" x="75" y="26" text-anchor="middle">Desk phone</text><text class="t-ok" x="75" y="44" text-anchor="middle">rings one person</text></g>
+  <g transform="translate(20,100)"><rect class="s-box" width="150" height="56" rx="10"/><text class="s-t" x="75" y="34" text-anchor="middle">Console: Call</text></g>
+  <line class="s-bad" x1="170" y1="128" x2="260" y2="128"/><path class="f-bad" d="M260 122 l10 6 l-10 6z"/>
+  <g transform="translate(276,100)"><rect class="s-box-bad" width="150" height="56" rx="10"/><text class="s-t" x="75" y="26" text-anchor="middle">Radio gateway</text><text class="t-bad" x="75" y="44" text-anchor="middle">goes on air</text></g>
+  <path class="s-bad" d="M440 118 q10 10 0 20 M452 112 q16 16 0 32 M464 106 q22 22 0 44"/>
+  <g class="f-radio"><rect x="510" y="104" width="12" height="34" rx="3"/><rect x="540" y="110" width="12" height="34" rx="3"/><rect x="570" y="102" width="12" height="34" rx="3"/><rect x="600" y="108" width="12" height="34" rx="3"/></g>
+  <text class="t-bad" x="640" y="130">every radio on the channel</text>
+</svg>
+<figcaption>Console calls to phones are already a signed exception to the SRS rule that UTMS is read-only towards devices. Calling a radio would need its own exception.</figcaption>
+</figure>
+<p>So the gateway's extension stays <strong>off the dial-out allow-list</strong> unless the owner decides otherwise in writing.</p>
+</div>
+
+<h2 id="tech">How it works today</h2>
+
+<h3>Listening, not asking</h3>
+<p>UTMS learns whether a phone or gateway is registered by <strong>listening</strong> to the SIP REGISTER messages on the switch mirror port. It never sends anything to the device for this. The recorder uses the same mirror copy to capture call audio (SIP and RTP).</p>
+
+<figure>
+<svg viewBox="0 0 860 220" role="img" aria-label="Traffic between gateway and PBX passes the switch; a mirror port copies it to the UTMS collector, which records registration and audio; the collector sends results to the backend and console">
+  <g transform="translate(20,40)"><rect class="s-box-acc" width="140" height="64" rx="10"/><text class="s-t" x="70" y="38" text-anchor="middle">RoIP gateway</text></g>
+  <g transform="translate(330,40)"><rect class="s-box" width="140" height="64" rx="10"/><text class="s-t" x="70" y="38" text-anchor="middle">Switch</text></g>
+  <g transform="translate(640,40)"><rect class="s-box" width="200" height="64" rx="10"/><text class="s-t" x="100" y="38" text-anchor="middle">PBX</text></g>
+  <line class="s-line" x1="160" y1="72" x2="330" y2="72"/>
+  <line class="s-line" x1="470" y1="72" x2="640" y2="72"/>
+  <text class="s-m" x="245" y="62" text-anchor="middle">SIP REGISTER, RTP</text>
+  <line class="s-acc" x1="400" y1="104" x2="400" y2="150"/>
+  <text class="t-acc" x="410" y="132">mirror copy</text>
+  <g transform="translate(300,150)"><rect class="s-box" width="200" height="60" rx="10"/><text class="s-t" x="100" y="26" text-anchor="middle">UTMS collector</text><text class="s-s" x="100" y="44" text-anchor="middle">listens only</text></g>
+  <line class="s-line" x1="500" y1="180" x2="640" y2="180"/><path class="f-tx3" d="M640 174 l10 6 l-10 6z"/>
+  <g transform="translate(652,150)"><rect class="s-box" width="188" height="60" rx="10"/><text class="s-t" x="94" y="26" text-anchor="middle">Backend + console</text><text class="s-s" x="94" y="44" text-anchor="middle">alarms, recordings</text></g>
+  <text class="s-s" x="20" y="150">Ping and SNMP polls go</text>
+  <text class="s-s" x="20" y="168">straight to the device</text>
+</svg>
+<figcaption>Passive capture keeps UTMS read-only: the recorder never starts SIP signalling of its own.</figcaption>
+</figure>
+
+<h3>What UTMS already has that fits</h3>
+<div class="tw"><table>
+<thead><tr><th>Need</th><th>What UTMS does today</th><th>Fits RoIP?</th></tr></thead>
+<tbody>
+<tr><td>Is the gateway alive</td><td>Ping (phone and PBX devices) or SNMP (network devices). After 5 missed polls, a Critical "Device down" alarm</td><td>Yes, add it as a device</td></tr>
+<tr><td>Is the channel registered</td><td>Registration learned from SIP REGISTER on the mirror port. Shown on Stations and Telephone overview, with a Critical "Station unregistered" alarm</td><td>Yes, if it registers to the PBX and is added as an IP phone with its switch port as parent</td></tr>
+<tr><td>Record radio traffic</td><td>SIP + RTP captured from the mirror port, with playback and live listen</td><td>Partly: a call closes after 30 s of silence</td></tr>
+<tr><td>Listen live</td><td>Live listen per call, with side 1 / side 2 controls</td><td>Yes, while a SIP call to the channel is open</td></tr>
+<tr><td>Alarms and notifications</td><td>Alarm engine, email and webhook escalation, maintenance windows</td><td>Yes, same path</td></tr>
+<tr><td>AI assistant</td><td>Answers from live alarms and device status</td><td>Yes, once the gateway is a device</td></tr>
+</tbody></table></div>
+
+<h3>Security and safety</h3>
+<ul>
+<li><strong>Read-only towards radios.</strong> Monitoring and recording only, no PTT from UTMS, unless the owner decides otherwise in writing.</li>
+<li><strong>Recorded radio is personal data</strong>, like call recordings: the same role checks, access logging and retention.</li>
+<li><strong>Gateway credentials</strong> are referenced by name, as for other devices: the secret sits in the collector's environment file on the server, never in config files or the repo. A real vault is not built yet (a recorded deviation from the SRS). Prefer SNMP v3 over v2c, because a v2c community can sit in plain text in the config.</li>
+<li><strong>Network.</strong> Put the gateway on the monitored VLAN, and only let the collector reach its management interface.</li>
+</ul>
+
+<h2 id="next">What's next</h2>
+<div class="tw"><table>
+<thead><tr><th>Goal</th><th>Status</th><th>What it takes</th></tr></thead>
+<tbody>
+<tr><td>Know when the gateway is down or unregistered</td><td><span class="pill ok">Works today</span></td><td>Add it as an IP phone device</td></tr>
+<tr><td>Know when the radio behind the gateway is broken</td><td><span class="pill p2">Phase 2</span></td><td>One adapter per gateway model, or a change request to bring it forward</td></tr>
+<tr><td>Radio recordings, one clip per transmission</td><td><span class="pill p2">Phase 2</span></td><td>Recorder changes, or a change request</td></tr>
+<tr><td>Talk on the radio from the console</td><td><span class="pill no">Not planned</span></td><td>Would need its own exception to the read-only rule</td></tr>
+</tbody></table></div>
+
+<p>In the SRS (Rev 3), UHF/VHF is a Tier 2 system in <strong>Phase 2</strong>, because "each needs a Modbus, dry-contact or vendor-API adapter". Before any design, we need:</p>
+<ol>
+<li>The gateway brand and model, and the radio system (analogue UHF/VHF, DMR or TETRA).</li>
+<li>Whether it registers to the PBX over SIP, or streams RTP or multicast to a dispatcher.</li>
+<li>What comes first: health monitoring, recording, or both.</li>
+<li>The vendor's MIB or API document.</li>
+<li>How long radio recordings are kept, and who may listen.</li>
+<li>A gateway we can test with in the lab, or remote access to one on site.</li>
+</ol>
+</main>
+
+<footer><div class="wrap">Exctel UTMS · RoIP explainer · 2 December 2026</div></footer>
+</body>
+</html>
